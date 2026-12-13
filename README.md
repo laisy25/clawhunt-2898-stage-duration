@@ -12,7 +12,8 @@ python -m venv .venv && . .venv/bin/activate         # Windows: .venv\Scripts\ac
 python -m pip install -r requirements-dev.txt
 
 # 配置只从环境变量读取；.env.example 是清单，不是配置文件
-export CRM_DATABASE_URL='postgresql+psycopg://crm2898_app:change-me@127.0.0.1:5432/crm2898'
+export CRM_APP_PASSWORD='change-me'
+export CRM_DATABASE_URL="postgresql+psycopg://crm2898_app:${CRM_APP_PASSWORD}@127.0.0.1:5432/crm2898"
 export CRM_BOOTSTRAP_ADMIN_DSN='postgresql+psycopg://postgres@127.0.0.1:5432/postgres'
 
 # 建角色 → 建库 → 迁移 → 授权（一次性；生产由 DBA 建角色与库）
@@ -33,6 +34,7 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000
 | POST | `/api/crm/opportunities` | `crm.opportunity.write` | 创建（写一条 `create` 历史） |
 | PATCH | `/api/crm/opportunities/{id}` | `crm.opportunity.write` | 更新（只记录真实变化的跟踪字段） |
 | POST | `/api/crm/opportunities/{id}/merge` | `crm.opportunity.merge` | 合并（主/被合并各写一条，共用 `operation_id`） |
+| GET | `/api/crm/opportunities` | `crm.opportunity.read` | 列表（最小实现，按 `created_at` 倒序，limit 1..100） |
 | GET | `/api/crm/opportunities/{id}` | `crm.opportunity.read` | 详情 |
 | GET | `/healthz` | — | 存活探针（含 `SELECT 1`） |
 
@@ -58,7 +60,7 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000
             "actor_id": "…", "reason": "方案已提交", "operation_id": "…",
             "changes": [{"field": "stage", "old": "discovery", "new": "proposal", "significant": false}],
             "before": {"…"}, "after": {"…"}}],
- "next_cursor": "MjAyNi0wMy0wM1QwMTowMDowMCswMDowMHwxMnw", "limit": 20}
+ "next_cursor": "MjAyNi0wMy0wM1QwMTowMDowMCswMDowMHwxMg", "limit": 20}
 ```
 
 错误一律是统一信封（HTTP 状态码 + 稳定 `code`）：
@@ -105,10 +107,12 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000
   真组件从请求上下文取。接真组件只替换该函数，读取侧不变。
 - 历史表对应用角色只授 `SELECT, INSERT`：`UPDATE/DELETE/TRUNCATE` 由数据库拒绝，历史不可
   篡改靠权限兜底而不是代码自觉（`tests/test_change_log_contract.py` 有实测）。
+- 所有文本入参在 schema 层拒绝 NUL（`0x00`）：PostgreSQL 文本列不接受 NUL，若放行会在
+  flush 时变成 500，现在统一 422（`tests/test_text_input_safety.py`）。
 - 游标分页用 `(occurred_at, seq)` 行值比较，不用 `OFFSET`：追加写场景下 `OFFSET` 会因新增
   行挤页而重复/漏行。
 - 读接口按 `org_id` 收敛，别的组织一律 404（不泄露存在性）；软删除同样 404。
-- 一切配置与密钥只从环境变量读取；仓库无 DSN、无密码。
+- 一切配置与密钥只从环境变量读取；仓库无真实 DSN、无真实密码（示例里的 `change-me` 是占位符）。
 
 ## 5. 测试
 
@@ -149,7 +153,7 @@ app/
   errors.py         统一错误信封
   provision.py      建角色/建库/最小权限授权
 migrations/         Alembic（2898a1）
-tests/              109 条用例，跑真库
+tests/              121 条用例，跑真库
 scripts/bootstrap_db.py
 ```
 

@@ -1,0 +1,30 @@
+== 问题（第二轮独立复核发现） ==
+文本入参含 NUL（0x00）时，pydantic 的 str 放行，直到 flush 才被 PostgreSQL 拒绝：
+  psycopg.DataError: PostgreSQL text fields cannot contain NUL (0x00) bytes
+最终返回 500 internal_error（commit 8bbbdda 实测）。
+命中字段：POST/PATCH name、membership_tier、space_type、lost_reason、force_reason；
+PATCH reason；merge reason。
+
+== 修复 ==
+app/schemas.py：新增 _reject_nul，OpportunityCreate / OpportunityPatch / MergeRequest
+所有可写文本字段在入口拒绝 NUL，返回 422 invalid_request（pointer 指向具体字段）。
+tests/test_text_input_safety.py：12 条用例（创建 5 字段、更新 5 字段、reason、merge reason），
+并断言被拒请求不落行、同一请求里的其它字段也不落库。
+
+== 修复后现场实测（uvicorn + HTTP，CRM_NOW=2026-03-05T12:00+08:00） ==
+PASS POST name=a\x00b 422 invalid_request ['body.name']
+PASS POST membership_tier=a\x00b 422 invalid_request ['body.membership_tier']
+PASS POST space_type=a\x00b 422 invalid_request ['body.space_type']
+PASS POST lost_reason=a\x00b 422 invalid_request ['body.lost_reason']
+PASS POST force_reason=a\x00b 422 invalid_request ['body.force_reason']
+PASS PATCH name=a\x00b 422 invalid_request ['body.name']
+PASS PATCH membership_tier=a\x00b 422 invalid_request ['body.membership_tier']
+PASS PATCH space_type=a\x00b 422 invalid_request ['body.space_type']
+PASS PATCH lost_reason=a\x00b 422 invalid_request ['body.lost_reason']
+PASS PATCH force_reason=a\x00b 422 invalid_request ['body.force_reason']
+PASS PATCH reason=a\x00b 422 invalid_request ['body.reason']
+PASS PATCH 被拒后 seats_needed 未变 8
+PASS POST merge reason=a\x00b 422 invalid_request ['body.reason']
+PASS merge 被拒后 source 未被标记合并
+rows before/after: (5, 15) -> (7, 17)   # 只新增探针自己的 2 行，拒掉的请求没有落行
+SUMMARY FAIL 0

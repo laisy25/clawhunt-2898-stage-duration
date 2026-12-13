@@ -24,6 +24,17 @@ def _assume_utc(value: datetime | None) -> datetime | None:
     return value
 
 
+def _reject_nul(value: str | None) -> str | None:
+    """PostgreSQL 文本列不接受 NUL（0x00）字节。
+
+    pydantic 的 ``str`` 会放行 ``"a\\x00b"``，直到 flush 才由数据库
+    抛 DataError，最终变成 500。文本入口统一在这里拒绝，返回 422。
+    """
+    if value is not None and "\x00" in value:
+        raise ValueError("文本不能包含 NUL（0x00）字符")
+    return value
+
+
 class OpportunityCreate(BaseModel):
     """创建商机。未提供 stage 时默认 discovery（= 首段历程的入口）。"""
 
@@ -48,6 +59,11 @@ class OpportunityCreate(BaseModel):
     @classmethod
     def _closed_at_utc(cls, value: datetime | None) -> datetime | None:
         return _assume_utc(value)
+
+    @field_validator("name", "membership_tier", "space_type", "lost_reason", "force_reason")
+    @classmethod
+    def _text_has_no_nul(cls, value: str | None) -> str | None:
+        return _reject_nul(value)
 
 
 class OpportunityPatch(BaseModel):
@@ -88,9 +104,19 @@ class OpportunityPatch(BaseModel):
     def _closed_at_utc(cls, value: datetime | None) -> datetime | None:
         return _assume_utc(value)
 
+    @field_validator("name", "membership_tier", "space_type", "lost_reason", "force_reason", "reason")
+    @classmethod
+    def _text_has_no_nul(cls, value: str | None) -> str | None:
+        return _reject_nul(value)
+
 
 class MergeRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     source_ids: list[uuid.UUID] = Field(min_length=1, max_length=50)
     reason: str | None = Field(default=None, max_length=500)
+
+    @field_validator("reason")
+    @classmethod
+    def _text_has_no_nul(cls, value: str | None) -> str | None:
+        return _reject_nul(value)

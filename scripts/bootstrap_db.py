@@ -60,8 +60,10 @@ def main(argv: list[str] | None = None) -> int:
         result = subprocess.run(
             [sys.executable, "-m", "alembic", "upgrade", "head"],
             cwd=ROOT,
-            env={**env, "CRM_DATABASE_URL": admin_db_dsn},
+            env={**env, "CRM_DATABASE_URL": admin_db_dsn, "PYTHONIOENCODING": "utf-8"},
             text=True,
+            encoding="utf-8",
+            errors="replace",
             capture_output=True,
         )
         print(result.stdout.strip())
