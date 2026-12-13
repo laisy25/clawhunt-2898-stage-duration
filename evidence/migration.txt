@@ -1,0 +1,63 @@
+== 环境 ==
+python 3.14.0 | sqlalchemy 2.1.9 | alembic 1.20.1 | psycopg 3.3.9
+postgres: PostgreSQL 16.2, compiled by Visual C++ build 1937, 64-bit
+
+== 步骤 0：空库（迁移前）==
+(no tables)
+
+== 步骤 1：alembic upgrade head ==
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 2898a1, 商机与通用变更历史
+exit=0
+tables: alembic_version, crm_change_log, crm_opportunity
+alembic_version: 2898a1
+
+== 步骤 2：alembic downgrade -1 ==
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running downgrade 2898a1 -> , 商机与通用变更历史
+exit=0
+tables: alembic_version
+
+== 步骤 3：alembic upgrade head（再次）==
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 2898a1, 商机与通用变更历史
+exit=0
+tables: alembic_version, crm_change_log, crm_opportunity
+
+== 步骤 4：alembic check（模型 vs 迁移无漂移）==
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.comments
+No new upgrade operations detected.
+exit=0
+
+== 约束定义 ==
+      table      |              conname               
+-----------------+------------------------------------
+ alembic_version | alembic_version_pkc
+ crm_opportunity | ck_crm_opportunity_amount_nonneg
+ crm_opportunity | ck_crm_opportunity_area_nonneg
+ crm_opportunity | ck_crm_opportunity_seats_nonneg
+ crm_opportunity | ck_crm_opportunity_stage
+ crm_opportunity | ck_crm_opportunity_win_probability
+ crm_opportunity | crm_opportunity_pkey
+ crm_opportunity | fk_crm_opportunity_merged_into
+ crm_change_log  | ck_crm_change_log_action
+ crm_change_log  | crm_change_log_pkey
+ crm_change_log  | uq_crm_change_log_seq
+(11 rows)
+
+== 索引 ==
+    tablename    |           indexname            
+-----------------+--------------------------------
+ alembic_version | alembic_version_pkc
+ crm_change_log  | crm_change_log_pkey
+ crm_change_log  | ix_crm_change_log_object
+ crm_change_log  | ix_crm_change_log_operation
+ crm_change_log  | uq_crm_change_log_seq
+ crm_opportunity | crm_opportunity_pkey
+ crm_opportunity | ix_crm_opportunity_org_deleted
+ crm_opportunity | ix_crm_opportunity_org_stage
+(8 rows)
+

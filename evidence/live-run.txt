@@ -1,0 +1,91 @@
+== 环境 ==
+python 3.14.0 / fastapi 0.141.1 sqlalchemy 2.1.9
+postgres 16.2
+启动: uvicorn app.main:app --host 127.0.0.1 --port 8123
+配置: CRM_BUSINESS_TZ=Asia/Shanghai, CRM_IAM_MODE=stub, CRM_DATABASE_URL=.../crm2898（应用角色 crm2898_app）
+说明: 每次换 CRM_NOW 都要重启进程（冻结时钟从环境变量读），所以按日期分 6 段启动。
+
+== 2026-03-01T09:00+08:00：创建商机（写入 create 历史） ==
+$ curl -s http://127.0.0.1:8123/healthz
+{"status":"ok","now":"2026-03-01T09:00:00+08:00"}
+[HTTP 200]
+
+$ curl -X POST /api/crm/opportunities -d {name, stage=discovery, expected_first_year_amount_fen=100000}
+201
+opportunity_id = 9b42b98f-6982-4010-9345-e430cc6c8711
+
+== 2026-03-03T09:00:00+08:00：stage -> proposal ==
+$ curl -X PATCH /api/crm/opportunities/9b42b98f-6982-4010-9345-e430cc6c8711 -d {"stage":"proposal","reason":"方案已提交"}
+200 -> stage=proposal
+
+== 2026-03-07T09:00:00+08:00：stage -> negotiation ==
+$ curl -X PATCH /api/crm/opportunities/9b42b98f-6982-4010-9345-e430cc6c8711 -d {"stage":"negotiation","reason":"客户进入商务谈判"}
+200 -> stage=negotiation
+
+== 2026-03-10T09:00:00+08:00：stage -> proposal ==
+$ curl -X PATCH /api/crm/opportunities/9b42b98f-6982-4010-9345-e430cc6c8711 -d {"stage":"proposal","reason":"客户要求回退补方案"}
+200 -> stage=proposal
+
+== 2026-03-16T09:00:00+08:00：stage -> won ==
+$ curl -X PATCH /api/crm/opportunities/9b42b98f-6982-4010-9345-e430cc6c8711 -d {"stage":"won","reason":"签约"}
+200 -> stage=won
+
+== 2026-03-17T09:00+08:00：查阶段历程（天数按结算日算到今天） ==
+$ curl -s /api/crm/opportunities/9b42b98f-6982-4010-9345-e430cc6c8711/stage-history
+[{"stage":"discovery","entered_at":"2026-03-01T01:00:00+00:00","left_at":"2026-03-03T01:00:00+00:00","days_in_stage":2,"changed_by":"33333333-3333-4333-8333-333333333333","note":null},{"stage":"proposal","entered_at":"2026-03-03T01:00:00+00:00","left_at":"2026-03-07T01:00:00+00:00","days_in_stage":4,"changed_by":"33333333-3333-4333-8333-333333333333","note":"方案已提交"},{"stage":"negotiation","entered_at":"2026-03-07T01:00:00+00:00","left_at":"2026-03-10T01:00:00+00:00","days_in_stage":3,"changed_by":"33333333-3333-4333-8333-333333333333","note":"客户进入商务谈判"},{"stage":"proposal","entered_at":"2026-03-10T01:00:00+00:00","left_at":"2026-03-16T01:00:00+00:00","days_in_stage":6,"changed_by":"33333333-3333-4333-8333-333333333333","note":"客户要求回退补方案"},{"stage":"won","entered_at":"2026-03-16T01:00:00+00:00","left_at":null,"days_in_stage":1,"changed_by":"33333333-3333-4333-8333-333333333333","note":"签约"}]
+[HTTP 200]
+
+$ curl -s "/api/crm/opportunities/9b42b98f-6982-4010-9345-e430cc6c8711/history?limit=2"
+{"items":[{"id":"4cbe3bb1-1144-4ca6-b98f-e231866367ab","seq":5,"action":"update","occurred_at":"2026-03-16T01:00:00+00:00","actor_id":"33333333-3333-4333-8333-333333333333","reason":"签约","operation_id":"55ea7b2b-fae2-4ea8-9a18-23c49c26616f","changes":[{"new":"won","old":"proposal","field":"stage","significant":false}],"before":{"name":"虚构会员企业 A 扩租商机","stage":"proposal","area_sqm":"120.00","closed_at":null,"space_type":null,"lost_reason":null,"force_reason":null,"seats_needed":8,"owner_user_id":null,"membership_tier":null,"win_probability":null,"expected_close_date":null,"expected_move_in_date":null,"expected_first_year_amount_fen":100000},"after":{"name":"虚构会员企业 A 扩租商机","stage":"won","area_sqm":"120.00","closed_at":null,"space_type":null,"lost_reason":null,"force_reason":null,"seats_needed":8,"owner_user_id":null,"membership_tier":null,"win_probability":null,"expected_close_date":null,"expected_move_in_date":null,"expected_first_year_amount_fen":100000}},{"id":"8e3ee0eb-fc65-4a1b-b1be-05e10d8fe4d2","seq":4,"action":"update","occurred_at":"2026-03-10T01:00:00+00:00","actor_id":"33333333-3333-4333-8333-333333333333","reason":"客户要求回退补方案","operation_id":"379d237f-f4eb-41d6-bd03-b423947be3e8","changes":[{"new":"proposal","old":"negotiation","field":"stage","significant":false}],"before":{"name":"虚构会员企业 A 扩租商机","stage":"negotiation","area_sqm":"120.00","closed_at":null,"space_type":null,"lost_reason":null,"force_reason":null,"seats_needed":8,"owner_user_id":null,"membership_tier":null,"win_probability":null,"expected_close_date":null,"expected_move_in_date":null,"expected_first_year_amount_fen":100000},"after":{"name":"虚构会员企业 A 扩租商机","stage":"proposal","area_sqm":"120.00","closed_at":null,"space_type":null,"lost_reason":null,"force_reason":null,"seats_needed":8,"owner_user_id":null,"membership_tier":null,"win_probability":null,"expected_close_date":null,"expected_move_in_date":null,"expected_first_year_amount_fen":100000}}],"next_cursor":"MjAyNi0wMy0xMFQwMTowMDowMCswMDowMHw0","limit":2}
+[HTTP 200]
+
+$ curl -s "/api/crm/opportunities/9b42b98f-6982-4010-9345-e430cc6c8711/history?limit=2&cursor=MjAyNi0wMy0xMFQwMTowMDowMCswMDowMHw0"
+{"items":[{"id":"c7246728-ca9f-4371-8f65-07baf56655db","seq":3,"action":"update","occurred_at":"2026-03-07T01:00:00+00:00","actor_id":"33333333-3333-4333-8333-333333333333","reason":"客户进入商务谈判","operation_id":"94b807a5-0dad-4fdd-89ac-830c8a88dea9","changes":[{"new":"negotiation","old":"proposal","field":"stage","significant":false}],"before":{"name":"虚构会员企业 A 扩租商机","stage":"proposal","area_sqm":"120.00","closed_at":null,"space_type":null,"lost_reason":null,"force_reason":null,"seats_needed":8,"owner_user_id":null,"membership_tier":null,"win_probability":null,"expected_close_date":null,"expected_move_in_date":null,"expected_first_year_amount_fen":100000},"after":{"name":"虚构会员企业 A 扩租商机","stage":"negotiation","area_sqm":"120.00","closed_at":null,"space_type":null,"lost_reason":null,"force_reason":null,"seats_needed":8,"owner_user_id":null,"membership_tier":null,"win_probability":null,"expected_close_date":null,"expected_move_in_date":null,"expected_first_year_amount_fen":100000}},{"id":"59a8cccf-5711-4be4-8b40-1a362a60c615","seq":2,"action":"update","occurred_at":"2026-03-03T01:00:00+00:00","actor_id":"33333333-3333-4333-8333-333333333333","reason":"方案已提交","operation_id":"8e6d4309-cd75-41e5-802c-a9d9dfbd24c5","changes":[{"new":"proposal","old":"discovery","field":"stage","significant":false}],"before":{"name":"虚构会员企业 A 扩租商机","stage":"discovery","area_sqm":"120.00","closed_at":null,"space_type":null,"lost_reason":null,"force_reason":null,"seats_needed":8,"owner_user_id":null,"membership_tier":null,"win_probability":null,"expected_close_date":null,"expected_move_in_date":null,"expected_first_year_amount_fen":100000},"after":{"name":"虚构会员企业 A 扩租商机","stage":"proposal","area_sqm":"120.00","closed_at":null,"space_type":null,"lost_reason":null,"force_reason":null,"seats_needed":8,"owner_user_id":null,"membership_tier":null,"win_probability":null,"expected_close_date":null,"expected_move_in_date":null,"expected_first_year_amount_fen":100000}}],"next_cursor":"MjAyNi0wMy0wM1QwMTowMDowMCswMDowMHwy","limit":2}
+[HTTP 200]
+
+== 金额显著性：100000 -> 120000，再 120000 -> 119999 ==
+$ curl -X PATCH ... expected_first_year_amount_fen=120000 -> 200，当前金额 120000
+$ curl -s ".../history?limit=1"
+{"items":[{"id":"5a2c8a77-c021-4ed6-ba5a-2406776de1ed","seq":6,"action":"update","occurred_at":"2026-03-17T01:00:00+00:00","actor_id":"33333333-3333-4333-8333-333333333333","reason":"客户把首年预算提到 12 万","operation_id":"f683ee56-f4e6-4bf5-a352-5640c580f4de","changes":[{"new":120000,"old":100000,"field":"expected_first_year_amount_fen","significant":true}],"before":{"name":"虚构会员企业 A 扩租商机","stage":"won","area_sqm":"120.00","closed_at":null,"space_type":null,"lost_reason":null,"force_reason":null,"seats_needed":8,"owner_user_id":null,"membership_tier":null,"win_probability":null,"expected_close_date":null,"expected_move_in_date":null,"expected_first_year_amount_fen":100000},"after":{"name":"虚构会员企业 A 扩租商机","stage":"won","area_sqm":"120.00","closed_at":null,"space_type":null,"lost_reason":null,"force_reason":null,"seats_needed":8,"owner_user_id":null,"membership_tier":null,"win_probability":null,"expected_close_date":null,"expected_move_in_date":null,"expected_first_year_amount_fen":120000}}],"next_cursor":"MjAyNi0wMy0xN1QwMTowMDowMCswMDowMHw2","limit":1}
+[HTTP 200]
+
+$ curl -X PATCH ... expected_first_year_amount_fen=119999 -> 200，当前金额 119999
+$ curl -s ".../history?limit=1"
+{"items":[{"id":"7499dd06-622e-41df-909e-387d54e81669","seq":7,"action":"update","occurred_at":"2026-03-17T01:00:00+00:00","actor_id":"33333333-3333-4333-8333-333333333333","reason":"客户压价 1 分钱","operation_id":"8d4dba72-6b85-431a-893d-4414e4f1bcff","changes":[{"new":119999,"old":120000,"field":"expected_first_year_amount_fen","significant":false}],"before":{"name":"虚构会员企业 A 扩租商机","stage":"won","area_sqm":"120.00","closed_at":null,"space_type":null,"lost_reason":null,"force_reason":null,"seats_needed":8,"owner_user_id":null,"membership_tier":null,"win_probability":null,"expected_close_date":null,"expected_move_in_date":null,"expected_first_year_amount_fen":120000},"after":{"name":"虚构会员企业 A 扩租商机","stage":"won","area_sqm":"120.00","closed_at":null,"space_type":null,"lost_reason":null,"force_reason":null,"seats_needed":8,"owner_user_id":null,"membership_tier":null,"win_probability":null,"expected_close_date":null,"expected_move_in_date":null,"expected_first_year_amount_fen":119999}}],"next_cursor":"MjAyNi0wMy0xN1QwMTowMDowMCswMDowMHw3","limit":1}
+[HTTP 200]
+
+== 统一错误信封（缺身份头 / 缺权限 / 不存在 / limit 超限 / 方法不对 / 坏游标） ==
+$ curl -s /api/crm/opportunities            # 无身份头
+{"error":{"code":"actor_required","message":"缺少 X-Actor-Id","details":{}}}
+[HTTP 401]
+
+$ curl -s .../stage-history                # 只有 write 权限
+{"error":{"code":"permission_denied","message":"缺少所需权限","details":{"required_permission":"crm.opportunity.read"}}}
+[HTTP 403]
+
+$ curl -s /api/crm/opportunities/00000000-0000-4000-8000-000000000000/stage-history
+{"error":{"code":"not_found","message":"商机不存在或不属于当前组织","details":{}}}
+[HTTP 404]
+
+$ curl -s "/api/crm/opportunities/9b42b98f-6982-4010-9345-e430cc6c8711/history?limit=101"
+{"error":{"code":"invalid_request","message":"请求体或参数校验未通过","details":{"errors":[{"pointer":"query.limit","message":"Input should be less than or equal to 100"}]}}}
+[HTTP 422]
+
+$ curl -s -X PUT /api/crm/opportunities/9b42b98f-6982-4010-9345-e430cc6c8711
+{"error":{"code":"method_not_allowed","message":"Method Not Allowed","details":{}}}
+[HTTP 405]
+
+$ curl -s "/api/crm/opportunities/9b42b98f-6982-4010-9345-e430cc6c8711/history?cursor=garbage"
+{"error":{"code":"invalid_cursor","message":"游标不合法，请使用上一页返回的 next_cursor","details":{"cursor":"garbage"}}}
+[HTTP 400]
+
+== 合并：主记录 1 条 + 被合并记录 1 条，共用 operation_id ==
+$ curl -X POST .../9b42b98f-6982-4010-9345-e430cc6c8711/merge -d {source_ids:[d1875ffe-c70d-4c08-8d6d-bca4671d67c3]}
+{"main_id":"9b42b98f-6982-4010-9345-e430cc6c8711","merged_ids":["d1875ffe-c70d-4c08-8d6d-bca4671d67c3"],"operation_id":"b7788e28-8a6b-45a5-8505-e7eeb1bcc5cd"}
+[HTTP 200]
+$ curl -s ".../history?limit=2"（主记录）
+{"items":[{"id":"670e9579-2c93-4415-a451-89860efb11a1","seq":9,"action":"merge","occurred_at":"2026-03-17T01:00:00+00:00","actor_id":"33333333-3333-4333-8333-333333333333","reason":"同一会员企业两个商机合并","operation_id":"b7788e28-8a6b-45a5-8505-e7eeb1bcc5cd","changes":[],"before":{"name":"虚构会员企业 A 扩租商机","stage":"won","area_sqm":"120.00","closed_at":null,"space_type":null,"lost_reason":null,"force_reason":null,"seats_needed":8,"owner_user_id":null,"membership_tier":null,"win_probability":null,"expected_close_date":null,"expected_move_in_date":null,"expected_first_year_amount_fen":119999},"after":{"name":"虚构会员企业 A 扩租商机","stage":"won","area_sqm":"120.00","closed_at":null,"space_type":null,"lost_reason":null,"force_reason":null,"seats_needed":8,"owner_user_id":null,"membership_tier":null,"win_probability":null,"expected_close_date":null,"expected_move_in_date":null,"expected_first_year_amount_fen":119999}}],"next_cursor":"MjAyNi0wMy0xN1QwMTowMDowMCswMDowMHw5","limit":1}
+[HTTP 200]
+
+== 收尾：历史行数（应用角色只能 SELECT） ==
+10

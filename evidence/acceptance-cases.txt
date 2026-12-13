@@ -1,0 +1,61 @@
+C:\Users\36315\AppData\Local\Programs\Python\Python314\Lib\site-packages\pytest_asyncio\plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts =============================
+platform win32 -- Python 3.14.0, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\36315\AppData\Local\Programs\Python\Python314\python.exe
+cachedir: .pytest_cache
+hypothesis profile 'default'
+Using --randomly-seed=2822437150
+rootdir: C:\Users\36315\Documents\deepseek-harness\deliveries\clawhunt-2898
+plugins: anyio-4.15.1, hypothesis-6.170.28, locust-2.48.0, asyncio-1.5.0, cov-7.1.0, randomly-5.1.0, rerunfailures-16.7, xdist-3.8.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 34 items
+
+tests/test_acceptance_1_stage_sequence.py::test_acceptance_1_repeated_stage_is_a_new_segment_not_merged PASSED [  2%]
+tests/test_acceptance_1_stage_sequence.py::test_acceptance_1_changed_by_records_actor PASSED [  5%]
+tests/test_acceptance_1_stage_sequence.py::test_acceptance_1_transition_note_is_the_reason PASSED [  8%]
+tests/test_acceptance_1_stage_sequence.py::test_acceptance_1_unchanged_stage_update_creates_no_segment PASSED [ 11%]
+tests/test_acceptance_1_stage_sequence.py::test_acceptance_1_won_stage_stays_open_even_after_closed_at PASSED [ 14%]
+tests/test_acceptance_1_stage_sequence.py::test_acceptance_1_five_segments_discovery_proposal_negotiation_proposal_won PASSED [ 17%]
+tests/test_acceptance_2_significant_amount.py::test_acceptance_2_non_money_fields_are_never_significant PASSED [ 20%]
+tests/test_acceptance_2_significant_amount.py::test_acceptance_2_significance_rule_table[None-500-False] PASSED [ 23%]
+tests/test_acceptance_2_significant_amount.py::test_acceptance_2_significance_rule_table[0-1-True] PASSED [ 26%]
+tests/test_acceptance_2_significant_amount.py::test_acceptance_2_significance_rule_table[100000-100001-False] PASSED [ 29%]
+tests/test_acceptance_2_significant_amount.py::test_acceptance_2_significance_rule_table[100000-80001-False] PASSED [ 32%]
+tests/test_acceptance_2_significant_amount.py::test_acceptance_2_significance_rule_table[100000-300000-True] PASSED [ 35%]
+tests/test_acceptance_2_significant_amount.py::test_acceptance_2_significance_rule_table[100000-119999-False] PASSED [ 38%]
+tests/test_acceptance_2_significant_amount.py::test_acceptance_2_100000_to_119999_is_not_significant PASSED [ 41%]
+tests/test_acceptance_2_significant_amount.py::test_acceptance_2_100000_to_120000_is_significant PASSED [ 44%]
+tests/test_acceptance_2_significant_amount.py::test_acceptance_2_significance_rule_table[1-0-True] PASSED [ 47%]
+tests/test_acceptance_2_significant_amount.py::test_acceptance_2_decrease_by_exactly_20_percent_is_significant PASSED [ 50%]
+tests/test_acceptance_2_significant_amount.py::test_acceptance_2_significance_rule_table[100000-80000-True] PASSED [ 52%]
+tests/test_acceptance_2_significant_amount.py::test_acceptance_2_significance_rule_table[500-None-False] PASSED [ 55%]
+tests/test_acceptance_2_significant_amount.py::test_acceptance_2_significance_rule_table[100000-120000-True] PASSED [ 58%]
+tests/test_acceptance_2_significant_amount.py::test_acceptance_2_significance_rule_table[100000-100000-False] PASSED [ 61%]
+tests/test_acceptance_2_significant_amount.py::test_acceptance_2_significance_rule_table[0-0-False] PASSED [ 64%]
+tests/test_acceptance_3_days_in_stage.py::test_acceptance_3_days_between_table[2026-03-02T09:00:00+08:00-2026-03-01T09:00:00+08:00-0] PASSED [ 67%]
+tests/test_acceptance_3_days_in_stage.py::test_acceptance_3_dst_day_still_counts_as_one_business_day PASSED [ 70%]
+tests/test_acceptance_3_days_in_stage.py::test_acceptance_3_clock_skew_into_the_future_is_clamped_to_zero PASSED [ 73%]
+tests/test_acceptance_3_days_in_stage.py::test_acceptance_3_days_between_table[2026-03-01T00:00:00+08:00-2026-03-31T23:00:00+08:00-30] PASSED [ 76%]
+tests/test_acceptance_3_days_in_stage.py::test_acceptance_3_crossing_local_midnight_counts_one_day PASSED [ 79%]
+tests/test_acceptance_3_days_in_stage.py::test_acceptance_3_days_between_table[2026-03-01T23:59:59+08:00-2026-03-02T00:00:00+08:00-1] PASSED [ 82%]
+tests/test_acceptance_3_days_in_stage.py::test_acceptance_3_same_day_is_zero_days PASSED [ 85%]
+tests/test_acceptance_3_days_in_stage.py::test_acceptance_3_days_between_table[2026-03-01T09:00:00+08:00-2026-03-02T09:00:00+08:00-1] PASSED [ 88%]
+tests/test_acceptance_3_days_in_stage.py::test_acceptance_3_business_date_uses_configured_timezone PASSED [ 91%]
+tests/test_acceptance_3_days_in_stage.py::test_acceptance_3_days_between_table[2026-03-01T09:00:00+08:00-2026-03-01T23:59:59+08:00-0] PASSED [ 94%]
+tests/test_acceptance_3_days_in_stage.py::test_acceptance_3_closed_segment_freezes_at_left_at PASSED [ 97%]
+tests/test_acceptance_3_days_in_stage.py::test_acceptance_3_days_in_stage_matches_frozen_clock_advance PASSED [100%]
+
+============================== warnings summary ===============================
+..\..\..\..\AppData\Local\Programs\Python\Python314\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\36315\AppData\Local\Programs\Python\Python314\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+..\..\..\..\AppData\Local\Programs\Python\Python314\Lib\site-packages\starlette\testclient.py:53
+  C:\Users\36315\AppData\Local\Programs\Python\Python314\Lib\site-packages\starlette\testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 34 passed, 2 warnings in 5.68s ========================
+exit=0
