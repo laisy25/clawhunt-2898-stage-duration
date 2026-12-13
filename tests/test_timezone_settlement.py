@@ -71,6 +71,7 @@ def test_changing_business_tz_does_not_rewrite_timestamps(api, monkeypatch):
 
 def test_default_business_tz_is_asia_shanghai(monkeypatch):
     monkeypatch.delenv("CRM_BUSINESS_TZ", raising=False)
+    monkeypatch.delenv("APP_TIMEZONE", raising=False)
     from app.settings import business_tz
 
     assert str(business_tz()) == "Asia/Shanghai"

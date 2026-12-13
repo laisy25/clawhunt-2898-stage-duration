@@ -151,6 +151,11 @@ def test_change_log_is_append_only_for_app_role(api, app_engine):
             conn.execute(text("DELETE FROM crm_change_log"))
     assert "permission denied" in str(delete_error.value).lower()
 
+    with app_engine.connect() as conn:
+        with pytest.raises(ProgrammingError) as truncate_error:
+            conn.execute(text("TRUNCATE crm_change_log"))
+    assert "permission denied" in str(truncate_error.value).lower()
+
     # 插入仍然允许：create 行就是应用角色写的
     assert api.items(oid)[0]["action"] == "create"
 

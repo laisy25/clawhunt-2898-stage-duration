@@ -136,6 +136,8 @@ def test_wrong_method_is_405_envelope(api):
         ({"name": "x", "unknown_field": 1}, "body.unknown_field"),
         ({"name": "x", "stage": "qualified"}, "body.stage"),
         ({"name": "x", "expected_first_year_amount_fen": -1}, "body.expected_first_year_amount_fen"),
+        ({"name": "x", "expected_first_year_amount_fen": 2**63}, "body.expected_first_year_amount_fen"),
+        ({"name": "x", "seats_needed": 2**31}, "body.seats_needed"),
         ({"name": "x", "win_probability": 101}, "body.win_probability"),
         ({"name": ""}, "body.name"),
     ],
@@ -148,6 +150,25 @@ def test_invalid_body_is_422_with_pointer(client, payload, pointer):
     )
     error = _assert_envelope(response, 422, "invalid_request")
     assert any(item["pointer"] == pointer for item in error["details"]["errors"]), error
+
+
+@pytest.mark.parametrize(
+    ("payload", "pointer"),
+    [
+        ({"name": None}, "body.name"),
+        ({"stage": None}, "body.stage"),
+        ({"expected_first_year_amount_fen": 2**63}, "body.expected_first_year_amount_fen"),
+        ({"seats_needed": 2**31}, "body.seats_needed"),
+    ],
+)
+def test_invalid_patch_body_is_422_with_pointer(api, payload, pointer):
+    """NOT NULL 列传 null、BIGINT/INTEGER 超界都必须是 422，不能落到数据库变 500。"""
+    freeze(t(0))
+    oid = api.create()["id"]
+    response = api.patch(oid, **payload)
+    error = _assert_envelope(response, 422, "invalid_request")
+    assert any(item["pointer"] == pointer for item in error["details"]["errors"]), error
+    assert len(api.items(oid)) == 1  # 没有写出垃圾历史
 
 
 def test_empty_patch_is_422(api):

@@ -1,27 +1,35 @@
-== 应用角色 crm2898_app 在库 crm2898 上的表级权限 ==
-   table_name    |      privileges      
+== 应用角色 crm2898_app 在库 crm2898_demo 上的表级权限 ==
+   table_name    |      privileges
 -----------------+----------------------
  crm_change_log  | INSERT,SELECT
  crm_opportunity | INSERT,SELECT,UPDATE
 (2 rows)
 
-== 序列权限 ==
-        sequence        | privilege_type 
-------------------------+----------------
- crm_change_log_seq_seq | SELECT
- crm_change_log_seq_seq | USAGE
-(2 rows)
+
+== 序列权限（USAGE 用于取 Identity 值，SELECT 用于读 currval/lastval） ==
+ usage | select_priv | update_priv
+-------+-------------+-------------
+ t     | t           | f
+(1 row)
+
+
+== 以应用角色实测 SELECT（允许） ==
+12
+exit=0
 
 == 以应用角色实测 UPDATE 历史表（应被拒） ==
 ERROR:  permission denied for table crm_change_log
+exit=1
 
 == 以应用角色实测 DELETE 历史表（应被拒） ==
 ERROR:  permission denied for table crm_change_log
+exit=1
 
 == 以应用角色实测 TRUNCATE 历史表（应被拒） ==
 ERROR:  permission denied for table crm_change_log
+exit=1
 
 == 以应用角色实测 INSERT（允许，返回新 seq） ==
-11
+13
 INSERT 0 1
-
+exit=0

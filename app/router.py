@@ -29,6 +29,7 @@ from app.service import (
     serialize_opportunity,
 )
 from app.stage_history import derive_stage_history
+from app.timeutil import iso_utc
 
 router = APIRouter(prefix="/api/crm/opportunities", tags=["crm-opportunities"])
 health_router = APIRouter(tags=["health"])
@@ -139,4 +140,4 @@ def history(
 @health_router.get("/healthz", summary="存活探针（含数据库连通性）")
 def healthz(session: SessionDep) -> dict:
     session.execute(text("SELECT 1"))
-    return {"status": "ok", "now": utcnow().isoformat()}
+    return {"status": "ok", "now": iso_utc(utcnow())}

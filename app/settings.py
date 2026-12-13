@@ -3,6 +3,7 @@
 约定：
 - ``CRM_DATABASE_URL``        PostgreSQL DSN（必填，无默认值）
 - ``CRM_BUSINESS_TZ``         业务时区（结算日边界据此判定），默认 Asia/Shanghai
+- ``APP_TIMEZONE``            业务时区的兼容别名（``CRM_BUSINESS_TZ`` 优先）
 - ``CRM_IAM_MODE``            身份来源，本单只有 stub；非 stub 启动即报错
 - ``CRM_NOW``                 冻结时钟（RFC3339），仅测试/演示用；空表示走真实时钟
 """
@@ -30,7 +31,12 @@ def database_url() -> str:
 
 
 def business_tz_name() -> str:
-    return (os.environ.get("CRM_BUSINESS_TZ") or DEFAULT_BUSINESS_TZ).strip()
+    """业务时区名：``CRM_BUSINESS_TZ`` 优先，``APP_TIMEZONE`` 为兼容别名。"""
+    for key in ("CRM_BUSINESS_TZ", "APP_TIMEZONE"):
+        raw = (os.environ.get(key) or "").strip()
+        if raw:
+            return raw
+    return DEFAULT_BUSINESS_TZ
 
 
 def business_tz() -> ZoneInfo:

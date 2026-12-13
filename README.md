@@ -86,7 +86,8 @@ uvicorn app.main:app --host 127.0.0.1 --port 8000
 同名阶段合并 —— 「第二次进入 proposal」是事实上的第二次。当前阶段 `left_at` 恒为 `null`，
 即使已 won/lost 也不封口（关闭事实由 `closed_at` 表达），天数继续累计。
 
-**时区与结算日边界.** 入库时间戳一律 UTC。天数按业务时区（`CRM_BUSINESS_TZ`，默认
+**时区与结算日边界.** 入库时间戳一律 UTC。天数按业务时区（`CRM_BUSINESS_TZ`，
+`APP_TIMEZONE` 可作兼容别名；两者都设时 `CRM_BUSINESS_TZ` 优先，默认
 `Asia/Shanghai`）的**日历日差**算：跨本地零点即 +1 天，同日不足 24 小时算 0 天，
 未来时间钳到 0。选这个口径而不是「整 24 小时地板」，是因为停留时长进的是按结算日出数的
 报表；代价是 23:59→00:01 记 1 天，这一点在 `tests/test_acceptance_3_days_in_stage.py` 与
@@ -148,7 +149,7 @@ app/
   errors.py         统一错误信封
   provision.py      建角色/建库/最小权限授权
 migrations/         Alembic（2898a1）
-tests/              99 条用例，跑真库
+tests/              108 条用例，跑真库
 scripts/bootstrap_db.py
 ```
 
