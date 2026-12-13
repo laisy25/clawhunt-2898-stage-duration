@@ -149,7 +149,7 @@ app/
   errors.py         统一错误信封
   provision.py      建角色/建库/最小权限授权
 migrations/         Alembic（2898a1）
-tests/              108 条用例，跑真库
+tests/              109 条用例，跑真库
 scripts/bootstrap_db.py
 ```
 

@@ -112,3 +112,15 @@ def test_acceptance_1_won_stage_stays_open_even_after_closed_at(api):
     assert [s["stage"] for s in segments] == ["discovery", "won"]
     assert segments[-1]["left_at"] is None
     assert segments[-1]["days_in_stage"] == 7  # 继续累计，不因成交而封口
+
+
+def test_acceptance_1_naive_closed_at_is_treated_as_utc(api):
+    """``closed_at`` 不带偏移时按 UTC 解释，不猜数据库会话的本地时区。"""
+    freeze(t(0))
+    created = api.create(stage="discovery", closed_at="2026-03-03T18:00:00")
+    assert created["closed_at"].startswith("2026-03-03T18:00:00+00:00")
+
+    oid = created["id"]
+    response = api.patch(oid, at=t(1), closed_at="2026-03-04T01:00:00")
+    assert response.status_code == 200, response.text
+    assert response.json()["closed_at"].startswith("2026-03-04T01:00:00+00:00")

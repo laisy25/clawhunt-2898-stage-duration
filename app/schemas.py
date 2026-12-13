@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from typing import Literal
 
@@ -15,6 +15,13 @@ Stage = Literal["discovery", "proposal", "negotiation", "won", "lost"]
 # 不能等到 flush 时由 PostgreSQL 抛 numeric out of range（那会变成 500）。
 MAX_BIGINT = 9_223_372_036_854_775_807
 MAX_INTEGER = 2_147_483_647
+
+
+def _assume_utc(value: datetime | None) -> datetime | None:
+    """时间戳入参统一成 aware UTC；不带偏移的按 UTC 解释（不猜本地时区）。"""
+    if value is not None and value.tzinfo is None:
+        return value.replace(tzinfo=timezone.utc)
+    return value
 
 
 class OpportunityCreate(BaseModel):
@@ -36,6 +43,11 @@ class OpportunityCreate(BaseModel):
     lost_reason: str | None = Field(default=None, max_length=2000)
     closed_at: datetime | None = None
     force_reason: str | None = Field(default=None, max_length=2000)
+
+    @field_validator("closed_at")
+    @classmethod
+    def _closed_at_utc(cls, value: datetime | None) -> datetime | None:
+        return _assume_utc(value)
 
 
 class OpportunityPatch(BaseModel):
@@ -70,6 +82,11 @@ class OpportunityPatch(BaseModel):
         if value is None:
             raise ValueError(f"{info.field_name} 不能为 null")
         return value
+
+    @field_validator("closed_at")
+    @classmethod
+    def _closed_at_utc(cls, value: datetime | None) -> datetime | None:
+        return _assume_utc(value)
 
 
 class MergeRequest(BaseModel):
