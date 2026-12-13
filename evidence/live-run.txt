@@ -1,3 +1,6 @@
+注：本文件是 ffc010d 的 uvicorn + curl 快照。ab686f9 起 /healthz 的 now 统一输出 UTC
+（本文件里的 +08:00 是旧口径）；阶段历程与金额显著性响应未变，仍以本文件为准。
+
 == 环境 ==
 python 3.14.0 / fastapi 0.141.1 sqlalchemy 2.1.9
 postgres 16.2
